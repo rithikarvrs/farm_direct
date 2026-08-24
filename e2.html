@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farm Direct 🌾 | Complete Order Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --green-dark:#1b4332;--green-mid:#2d6a4f;--green-bright:#52b788;
+    --green-light:#b7e4c7;--cream:#f8f4ec;--accent:#f4a261;--red:#e63946;
+    --text:#1a1a2e;--muted:#6b7280;--shadow:0 4px 20px rgba(0,0,0,0.08);--radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;}
+
+  nav{background:var(--green-dark);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,0.2);}
+  .nav-logo{font-family:'Playfair Display',serif;color:var(--green-light);font-size:1.4rem;letter-spacing:1px;}
+  .nav-logo span{color:var(--accent);}
+  #logoutBtn{display:none;background:transparent;border:1.5px solid var(--green-bright);color:var(--green-bright);padding:6px 16px;border-radius:20px;cursor:pointer;font-size:0.85rem;transition:all 0.2s;}
+  #logoutBtn:hover{background:var(--green-bright);color:var(--green-dark);}
+
+  #setupBanner{background:#fff3cd;border-left:4px solid #f4a261;padding:14px 20px;font-size:0.86rem;color:#7c4a00;display:flex;gap:12px;align-items:flex-start;}
+  #setupBanner b{display:block;margin-bottom:3px;}
+
+  .section{display:none;padding:24px 16px;max-width:700px;margin:0 auto;}
+  .section.active{display:block;}
+
+  .hero{background:linear-gradient(135deg,var(--green-dark) 0%,var(--green-mid) 100%);border-radius:var(--radius);padding:48px 32px;text-align:center;color:white;margin-bottom:24px;position:relative;overflow:hidden;}
+  .hero::before{content:"🌿";position:absolute;font-size:120px;opacity:0.06;top:-10px;right:-10px;}
+  .hero h1{font-family:'Playfair Display',serif;font-size:2.2rem;margin-bottom:8px;}
+  .hero p{font-size:1rem;color:var(--green-light);margin-bottom:28px;}
+  .hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+
+  .btn{padding:12px 28px;border:none;border-radius:30px;cursor:pointer;font-size:0.95rem;font-family:'DM Sans',sans-serif;font-weight:600;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--green-bright);color:var(--green-dark);}
+  .btn-primary:hover{background:var(--green-light);transform:translateY(-1px);}
+  .btn-accent{background:var(--accent);color:white;}
+  .btn-accent:hover{background:#e08c4a;transform:translateY(-1px);}
+  .btn-outline{background:transparent;border:1.5px solid var(--green-bright);color:var(--green-bright);}
+  .btn-outline:hover{background:var(--green-bright);color:white;}
+  .btn-sm{padding:7px 16px;font-size:0.82rem;}
+  .btn-danger{background:var(--red);color:white;}
+  .btn-danger:hover{background:#c62828;}
+
+  .card{background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:16px;}
+  .card h3{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:16px;color:var(--green-dark);border-bottom:2px solid var(--green-light);padding-bottom:8px;}
+
+  .input-group{margin-bottom:14px;}
+  .input-group label{display:block;font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;}
+  input,select{width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.95rem;font-family:'DM Sans',sans-serif;background:#f9fafb;transition:border 0.2s;outline:none;}
+  input:focus,select:focus{border-color:var(--green-bright);background:white;}
+  .input-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  .product-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:480px){.product-grid{grid-template-columns:1fr;}}
+  .product-card{background:white;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:transform 0.2s;}
+  .product-card:hover{transform:translateY(-3px);}
+  .product-card img{width:100%;height:140px;object-fit:cover;background:var(--green-light);}
+  .product-card .p-body{padding:12px;}
+  .product-card .p-name{font-weight:600;font-size:0.95rem;margin-bottom:4px;}
+  .product-card .p-price{color:var(--green-mid);font-weight:700;font-size:1rem;margin-bottom:4px;}
+  .product-card .p-location{font-size:0.78rem;color:var(--muted);margin-bottom:6px;}
+  .product-card .p-qty{font-size:0.78rem;color:var(--muted);margin-bottom:8px;}
+
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f1f1;font-size:0.9rem;}
+  .cart-item:last-child{border-bottom:none;}
+  .cart-total{font-weight:700;font-size:1rem;color:var(--green-dark);text-align:right;margin-top:10px;padding-top:10px;border-top:2px solid var(--green-light);}
+
+  .order-card{background:#f0fdf4;border-left:4px solid var(--green-bright);border-radius:10px;padding:16px;margin-bottom:14px;}
+  .status-badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:0.78rem;font-weight:600;background:var(--green-light);color:var(--green-dark);margin-bottom:10px;}
+  .status-badge.delivered{background:#d1fae5;color:#065f46;}
+
+  .progress-wrap{margin:14px 0 6px;padding:0 4px;}
+  .progress-track{display:flex;align-items:flex-start;position:relative;}
+  .progress-line-bg{position:absolute;top:13px;left:14px;right:14px;height:3px;background:#e2e8f0;z-index:0;}
+  .progress-line-fill{position:absolute;top:13px;left:14px;height:3px;background:var(--green-bright);z-index:1;transition:width 0.5s ease;}
+  .progress-step{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;z-index:2;}
+  .step-dot{width:28px;height:28px;border-radius:50%;background:#e2e8f0;border:3px solid white;display:flex;align-items:center;justify-content:center;font-size:0.75rem;box-shadow:0 0 0 2px #e2e8f0;transition:all 0.3s;}
+  .step-dot.done{background:var(--green-bright);box-shadow:0 0 0 2px var(--green-bright);color:white;}
+  .step-dot.current{background:var(--accent);box-shadow:0 0 0 3px var(--accent);color:white;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px var(--accent);}50%{box-shadow:0 0 0 7px rgba(244,162,97,0.25);}}
+  .step-label{font-size:0.6rem;color:var(--muted);margin-top:5px;text-align:center;font-weight:600;line-height:1.3;max-width:54px;}
+  .step-label.active{color:var(--green-dark);}
+
+  .auth-card{background:white;border-radius:var(--radius);padding:32px;box-shadow:var(--shadow);text-align:center;}
+  .auth-card .auth-icon{font-size:3rem;margin-bottom:12px;}
+  .auth-card h2{font-family:'Playfair Display',serif;color:var(--green-dark);margin-bottom:24px;}
+  .auth-btns{display:flex;gap:10px;margin-top:16px;}
+  .auth-btns .btn{flex:1;justify-content:center;}
+  .back-link{display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;color:var(--green-bright);cursor:pointer;font-size:0.9rem;font-weight:600;}
+  .back-link:hover{text-decoration:underline;}
+
+  .tab-row{display:flex;gap:8px;margin-bottom:20px;border-bottom:2px solid var(--green-light);padding-bottom:10px;}
+  .tab{padding:8px 18px;border-radius:20px;cursor:pointer;font-size:0.88rem;font-weight:600;color:var(--muted);background:none;border:none;transition:all 0.2s;}
+  .tab.active-tab{background:var(--green-bright);color:white;}
+  .tab-panel{display:none;}
+  .tab-panel.active-panel{display:block;}
+
+  .section-title{font-family:'Playfair Display',serif;color:var(--green-dark);font-size:1.5rem;margin-bottom:6px;}
+  .section-sub{color:var(--muted);font-size:0.9rem;margin-bottom:20px;}
+  .search-row{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .search-row input{flex:2;min-width:120px;}
+  .search-row .btn{flex:1;}
+
+  .empty{text-align:center;color:var(--muted);padding:24px;font-size:0.9rem;}
+  .empty .empty-icon{font-size:2.5rem;margin-bottom:8px;}
+
+  #toast{visibility:hidden;background:var(--text);color:white;padding:12px 22px;position:fixed;bottom:28px;left:50%;transform:translateX(-50%);border-radius:30px;font-size:0.9rem;z-index:9999;opacity:0;transition:opacity 0.3s;}
+  #toast.show{visibility:visible;opacity:1;}
+  #successPopup{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;justify-content:center;align-items:center;z-index:9999;}
+  .popupContent{background:white;padding:36px 40px;border-radius:20px;text-align:center;animation:popIn 0.3s ease;}
+  .popupContent .pop-icon{font-size:3rem;}
+  .popupContent p{margin-top:10px;font-weight:600;color:var(--green-dark);font-size:1rem;}
+  @keyframes popIn{from{transform:scale(0.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+  .fb-dot{width:8px;height:8px;border-radius:50%;background:#ccc;display:inline-block;margin-right:5px;}
+  .fb-dot.on{background:#52b788;}
+  #fbStatus{font-size:0.75rem;color:var(--muted);display:flex;align-items:center;}
+  
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 12px 20px;box-shadow:0 -2px 12px rgba(0,0,0,0.08);border-radius:24px 24px 0 0;z-index:50;max-width:700px;margin:0 auto;width:100%;}
+  .bottom-nav .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;font-size:0.7rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.2s;padding:6px 12px;border-radius:30px;}
+  .bottom-nav .nav-item.active{color:var(--green-bright);background:var(--green-light);}
+  .bottom-nav .nav-item .icon{font-size:1.4rem;}
+  .content-with-nav{padding-bottom:80px;}
+  .customer-subview{display:none;}
+  .customer-subview.active-subview{display:block;}
+
+  /* Modal for nearby location input */
+  .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;justify-content:center;align-items:center;}
+  .modal-content{background:white;border-radius:24px;padding:28px;max-width:320px;width:90%;text-align:center;}
+  .modal-content h3{margin-bottom:16px;color:var(--green-dark);}
+  .modal-content input{width:100%;margin-bottom:16px;padding:12px;border:1.5px solid #e2e8f0;border-radius:12px;}
+  .modal-buttons{display:flex;gap:10px;}
+  .modal-buttons button{flex:1;}
+
+  /* Address warning */
+  .warning-box{background:#fff3cd;border-left:4px solid #f4a261;padding:12px;border-radius:10px;margin-bottom:16px;font-size:0.85rem;}
+  .warning-box .icon{font-size:1.2rem;margin-right:8px;}
+</style>
+</head>
+<body>
+
+<div id="setupBanner">
+  <div>⚠️ <b>Firebase Setup Required</b> — Create Realtime Database in test mode</div>
+  <button class="btn btn-sm" style="background:var(--accent);color:white;" onclick="document.getElementById('setupBanner').style.display='none'">Got it ✕</button>
+</div>
+
+<!-- Nearby Location Modal -->
+<div id="nearbyModal" class="modal">
+  <div class="modal-content">
+    <h3>📍 Find Farms Near You</h3>
+    <input type="text" id="nearbyLocationInput" placeholder="Enter city or village name" autocomplete="off">
+    <div class="modal-buttons">
+      <button class="btn btn-outline btn-sm" onclick="closeNearbyModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="searchNearby()">Search Nearby</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <div class="nav-logo">🌾 Farm<span>Direct</span></div>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div id="fbStatus"><span class="fb-dot" id="fbDot"></span><span id="fbText">Connecting…</span></div>
+    <button id="logoutBtn" onclick="logout()">⬅ Logout</button>
+  </div>
+</nav>
+
+<div id="toast"></div>
+<div id="successPopup"><div class="popupContent"><div class="pop-icon">✅</div><p id="popupText"></p></div></div>
+<audio id="notifySound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+
+<!-- HOME -->
+<div id="home" class="section active">
+  <div class="hero">
+    <h1>🌾 Farm Direct</h1>
+    <p>Fresh produce straight from farm to your table — no middlemen, fair prices.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="show('farmerAuth')">🚜 I'm a Farmer</button>
+      <button class="btn btn-accent" onclick="show('customerAuth')">🛒 I'm a Customer</button>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center;">
+    <div class="card" style="padding:18px 12px;"><div style="font-size:2rem;">🌱</div><div style="font-weight:600;font-size:0.9rem;">Fresh & Local</div></div>
+    <div class="card" style="padding:18px 12px;"><div style="font-size:2rem;">💰</div><div style="font-weight:600;font-size:0.9rem;">Fair Prices</div></div>
+    <div class="card" style="padding:18px 12px;"><div style="font-size:2rem;">🤝</div><div style="font-weight:600;font-size:0.9rem;">No Middlemen</div></div>
+  </div>
+</div>
+
+<!-- FARMER AUTH -->
+<div id="farmerAuth" class="section">
+  <span class="back-link" onclick="show('home')">← Back</span>
+  <div class="auth-card"><div class="auth-icon">🚜</div><h2>Farmer Portal</h2>
+    <div class="input-group"><label>Username</label><input id="fUser" placeholder="Enter username"></div>
+    <div class="input-group"><label>Password</label><input id="fPass" type="password"></div>
+    <div class="auth-btns"><button class="btn btn-outline" onclick="farmerSignup()">Sign Up</button><button class="btn btn-primary" onclick="farmerLogin()">Login →</button></div>
+  </div>
+</div>
+
+<!-- CUSTOMER AUTH -->
+<div id="customerAuth" class="section">
+  <span class="back-link" onclick="show('home')">← Back</span>
+  <div class="auth-card"><div class="auth-icon">🛒</div><h2>Customer Portal</h2>
+    <div class="input-group"><label>Username</label><input id="cUser" placeholder="Enter username"></div>
+    <div class="input-group"><label>Password</label><input id="cPass" type="password"></div>
+    <div class="auth-btns"><button class="btn btn-outline" onclick="customerSignup()">Sign Up</button><button class="btn btn-accent" onclick="customerLogin()">Login →</button></div>
+  </div>
+</div>
+
+<!-- FARMER PAGE -->
+<div id="farmerPage" class="section">
+  <p class="section-title">Farmer Dashboard</p>
+  <div class="tab-row"><button class="tab active-tab" onclick="switchTab('addTab',this)">➕ Add Product</button><button class="tab" onclick="switchTab('myProductsTab',this)">📦 My Products</button><button class="tab" onclick="switchTab('ordersTab',this)">📋 Orders</button></div>
+  <div id="addTab" class="tab-panel active-panel"><div class="card"><h3>Add New Product</h3><div class="input-group"><label>Product Name</label><input id="pname" placeholder="e.g. Tomatoes"></div><div class="input-row"><div class="input-group"><label>Price (₹)</label><input id="price" type="number"></div><div class="input-group"><label>Quantity (kg)</label><input id="qty" type="number"></div></div><div class="input-group"><label>Image URL</label><input id="img" placeholder="https://..."></div><div class="input-group"><label>Farm Location (City/Village)</label><input id="flocation" placeholder="e.g., Bangalore, Mysore"></div><div class="input-group"><label>Contact Number</label><input id="fcontact" placeholder="Phone"></div><button class="btn btn-primary" onclick="addProduct()" style="width:100%;">🌱 Add Product</button></div></div>
+  <div id="myProductsTab" class="tab-panel"><div id="farmerProducts"><div class="empty">No products yet.</div></div></div>
+  <div id="ordersTab" class="tab-panel"><div id="farmerOrders"><div class="empty">No orders yet.</div></div></div>
+</div>
+
+<!-- CUSTOMER PAGE -->
+<div id="customerPage" class="section content-with-nav">
+  <div id="customerBrowseView" class="customer-subview active-subview">
+    <p class="section-title">🌾 Browse Products</p>
+    <div class="search-row">
+      <input id="searchInput" placeholder="🔍 Search products by name...">
+      <button class="btn btn-primary btn-sm" onclick="searchProducts()">Search</button>
+      <button class="btn btn-outline btn-sm" onclick="openNearbyModal()">📍 Nearby</button>
+    </div>
+    <div id="allProducts"><div class="empty">Loading products...</div></div>
+    <div class="card" style="margin-top:16px;">
+      <h3>🛒 Your Cart Summary</h3>
+      <div id="cartItemsMini"><p class="empty">Cart empty</p></div>
+      <div id="cartTotalMini"></div>
+      <button class="btn btn-accent btn-sm" style="margin-top:12px;width:100%;justify-content:center;" onclick="proceedToCheckout()">💳 Proceed to Checkout →</button>
+    </div>
+  </div>
+
+  <div id="customerDeliveryView" class="customer-subview">
+    <span class="back-link" onclick="goToBrowseView()">← Back to Products</span>
+    <div class="card" style="border-left:4px solid var(--accent);"><h3>📍 Delivery Address</h3>
+      <div class="input-row"><div class="input-group"><label>Full Name</label><input id="dname" placeholder="Your name"></div><div class="input-group"><label>Phone</label><input id="phone" placeholder="Phone number"></div></div>
+      <div class="input-group"><label>Address (Street/Area)</label><input id="address" placeholder="House No., Street"></div>
+      <div class="input-row"><div class="input-group"><label>City</label><input id="city" placeholder="City"></div><div class="input-group"><label>Pincode</label><input id="pincode" placeholder="Pincode"></div></div>
+      <button class="btn btn-primary" onclick="saveFullAddress()">💾 Save Delivery Address</button>
+      <div id="savedAddress" style="margin-top:12px;"></div>
+      <button class="btn btn-accent" style="margin-top:16px;width:100%;" onclick="goToPaymentFromAddress()">Next: Payment & Order →</button>
+    </div>
+  </div>
+
+  <div id="customerPaymentView" class="customer-subview">
+    <span class="back-link" onclick="goToDeliveryView()">← Back to Address</span>
+    <div class="card" style="border-left:4px solid var(--green-bright);"><h3>💳 Payment & Place Order</h3>
+      <div id="addressPreview" style="background:#f0fdf4;padding:12px;border-radius:12px;margin-bottom:16px;font-size:0.85rem;"></div>
+      <div class="input-group"><label>Payment Method</label><select id="paymentMethod"><option>Cash on Delivery (COD)</option><option>UPI</option><option>Card</option></select></div>
+      <div style="background:#f9fafb;padding:12px;border-radius:12px;margin:16px 0;"><h4 style="font-size:0.9rem;">Order Summary</h4><div id="orderSummaryCart"></div><div id="orderSummaryTotal"></div></div>
+      <button class="btn btn-accent" onclick="placeOrder()" style="width:100%;">🛒 Place Order Now</button>
+    </div>
+  </div>
+
+  <div id="customerOrdersView" class="customer-subview">
+    <span class="back-link" onclick="goToBrowseView()">← Back to Shop</span>
+    <div class="card"><h3>📦 My Orders (Live Updates)</h3><div id="orderHistory"><div class="empty">No orders yet.</div></div></div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-item" onclick="goToBrowseView()"><span class="icon">🛍️</span><span>Shop</span></button>
+    <button class="nav-item" onclick="goToDeliveryView()"><span class="icon">📍</span><span>Address</span></button>
+    <button class="nav-item" onclick="goToPaymentView()"><span class="icon">💳</span><span>Payment</span></button>
+    <button class="nav-item" onclick="goToOrdersView()"><span class="icon">📦</span><span>My Orders</span></button>
+  </div>
+</div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCf6x4XuNFMmL6zDr1vCutKkDwNt0pLTF0",
+  authDomain: "farmdirect-19057.firebaseapp.com",
+  databaseURL: "https://farmdirect-19057-default-rtdb.firebaseio.com",
+  projectId: "farmdirect-19057",
+  storageBucket: "farmdirect-19057.firebasestorage.app",
+  messagingSenderId: "468021937951",
+  appId: "1:468021937951:web:e5393c2ac318916405522a"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+db.ref(".info/connected").on("value", snap => {
+  document.getElementById("fbDot").className = "fb-dot" + (snap.val() ? " on" : "");
+  document.getElementById("fbText").textContent = snap.val() ? "Live sync ON" : "Offline";
+});
+
+let allProducts = [];
+let orders = [];
+let currentUser = null;
+let currentUsername = "";
+let cart = [];
+
+function loadCart() { cart = JSON.parse(localStorage.getItem("cart_" + currentUsername)) || []; }
+function saveCart() { localStorage.setItem("cart_" + currentUsername, JSON.stringify(cart)); }
+
+// Modal functions
+function openNearbyModal() {
+  document.getElementById("nearbyModal").style.display = "flex";
+  document.getElementById("nearbyLocationInput").value = "";
+}
+function closeNearbyModal() {
+  document.getElementById("nearbyModal").style.display = "none";
+}
+function searchNearby() {
+  let location = document.getElementById("nearbyLocationInput").value.trim().toLowerCase();
+  if(location === "") {
+    showToast("Please enter a city or village name");
+    return;
+  }
+  closeNearbyModal();
+  
+  let filtered = allProducts.filter(p => p.location && p.location.toLowerCase().includes(location));
+  
+  if(filtered.length === 0) {
+    document.getElementById("allProducts").innerHTML = `<div class="empty"><div class="empty-icon">📍</div>No farms found near "${location}"<br><br>Try a different location or check back later</div>`;
+    showToast(`No farms found near ${location}`);
+    return;
+  }
+  displayProducts(filtered);
+  showToast(`Found ${filtered.length} farm(s) near ${location}`);
+}
+
+// New function: Proceed to checkout with address validation
+function proceedToCheckout() {
+  if(!cart.length) {
+    showToast("Your cart is empty! Add some products first.");
+    return;
+  }
+  
+  let savedAddress = localStorage.getItem("fullAddress_" + currentUsername);
+  if(!savedAddress) {
+    showToast("⚠️ Please add your delivery address first!");
+    // Highlight address tab with a message
+    goToDeliveryView();
+    setTimeout(() => {
+      showToast("Please fill and save your delivery address above");
+    }, 500);
+    return;
+  }
+  
+  // Address exists, go to payment page
+  goToPaymentView();
+}
+
+function goToPaymentFromAddress() {
+  let savedAddress = localStorage.getItem("fullAddress_" + currentUsername);
+  if(!savedAddress) {
+    showToast("⚠️ Please save your delivery address first!");
+    return;
+  }
+  goToPaymentView();
+}
+
+function attachFarmerListeners(username) {
+  db.ref("products/"+username).on("value", snap => { 
+    let products = []; 
+    snap.forEach(c => { 
+      let v=c.val(); 
+      if(v && v.name) products.push({id:c.key, ...v}); 
+    }); 
+    if(currentUser==="farmer") displayFarmerProducts(products); 
+  });
+  db.ref("orders").on("value", snap => { 
+    orders = []; 
+    snap.forEach(c => { 
+      let o={id:c.key, ...c.val()}; 
+      if(o.farmerUsername===username) orders.push(o); 
+    }); 
+    if(currentUser==="farmer") displayFarmerOrders(); 
+  });
+}
+
+function attachCustomerListeners(username) {
+  db.ref("products").on("value", snap => { 
+    allProducts = []; 
+    snap.forEach(farmerSnap => { 
+      farmerSnap.forEach(productSnap => { 
+        let product = {id: productSnap.key, farmerUsername: farmerSnap.key, ...productSnap.val()};
+        if(product.name) allProducts.push(product);
+      }); 
+    }); 
+    if(currentUser==="customer") { 
+      if(allProducts.length === 0){
+        document.getElementById("allProducts").innerHTML = `<div class="empty"><div class="empty-icon">🌾</div>No products available. Farmers haven't added any products yet.</div>`;
+      } else {
+        displayProducts(allProducts);
+      }
+      displayCartMini(); 
+    } 
+  });
+  
+  db.ref("orders").on("value", snap => { 
+    orders = []; 
+    snap.forEach(c => { 
+      let o={id:c.key, ...c.val()}; 
+      if(o.customerUsername===username) orders.push(o); 
+    }); 
+    if(currentUser==="customer") displayOrderHistory(); 
+  });
+}
+
+function displayProducts(productsToShow) { 
+  let d = document.getElementById("allProducts"); 
+  if(!productsToShow || productsToShow.length === 0){
+    d.innerHTML = `<div class="empty"><div class="empty-icon">🌾</div>No products available.</div>`; 
+    return; 
+  } 
+  d.innerHTML = `<div class="product-grid">` + productsToShow.map(p => `
+    <div class="product-card">
+      <img src="${p.img || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80'}" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80'">
+      <div class="p-body">
+        <div class="p-name">${p.name}</div>
+        <div class="p-price">₹${p.price}</div>
+        <div class="p-qty">Available: ${p.qty || 0} kg</div>
+        <div class="p-location">📍 ${p.location || 'Unknown farm'}</div>
+        <button class="btn btn-primary btn-sm" style="width:100%;margin-top:6px;" onclick="addToCart('${p.name.replace(/'/g, "\\'")}')">+ Add to Cart</button>
+      </div>
+    </div>
+  `).join("") + `</div>`; 
+}
+
+function searchProducts() { 
+  let query = document.getElementById("searchInput").value.toLowerCase().trim(); 
+  if(query === "") { 
+    displayProducts(allProducts);
+    showToast("Showing all products");
+    return; 
+  } 
+  let filtered = allProducts.filter(p => p.name && p.name.toLowerCase().includes(query)); 
+  if(filtered.length === 0) { 
+    document.getElementById("allProducts").innerHTML = `<div class="empty"><div class="empty-icon">🔍</div>No products found matching "${query}"</div>`; 
+    showToast(`No results found for "${query}"`);
+    return; 
+  } 
+  displayProducts(filtered);
+  showToast(`Found ${filtered.length} product(s)`);
+}
+
+function show(id) { document.querySelectorAll(".section").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); document.getElementById("logoutBtn").style.display = (id==="farmerPage"||id==="customerPage") ? "block" : "none"; if(id==="customerPage") goToBrowseView(); }
+function logout() { currentUser=null; currentUsername=""; cart=[]; saveCart(); show("home"); }
+function switchTab(tabId,btn) { document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active-panel")); document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active-tab")); document.getElementById(tabId).classList.add("active-panel"); btn.classList.add("active-tab"); if(tabId==="myProductsTab") { let products = []; db.ref("products/"+currentUsername).once("value", snap => { snap.forEach(c => { let v=c.val(); if(v && v.name) products.push({id:c.key, ...v}); }); displayFarmerProducts(products); }); } if(tabId==="ordersTab") displayFarmerOrders(); }
+function showToast(msg) { let t=document.getElementById("toast"); t.innerText=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2500); }
+function showSuccess(msg) { try{document.getElementById("notifySound").play();}catch(e){} document.getElementById("popupText").innerText=msg; document.getElementById("successPopup").style.display="flex"; setTimeout(()=>document.getElementById("successPopup").style.display="none",2000); }
+
+function farmerSignup() { let uname = fUser.value.trim().toLowerCase().replace(/\s+/g,"_"); if(!fUser.value||!fPass.value){showToast("Fill all");return;} db.ref("farmers/"+uname).once("value", snap=>{ if(snap.val()){showToast("Taken");return;} db.ref("farmers/"+uname).set({username:fUser.value,password:fPass.value}).then(()=>showSuccess("Account Created!")); }); }
+function farmerLogin() { let uname = fUser.value.trim().toLowerCase().replace(/\s+/g,"_"); db.ref("farmers/"+uname).once("value",snap=>{ let u=snap.val(); if(u && fPass.value===u.password){ currentUser="farmer"; currentUsername=uname; show("farmerPage"); attachFarmerListeners(uname); showSuccess("Welcome Farmer"); } else showToast("Wrong credentials"); }); }
+function customerSignup() { let uname = cUser.value.trim().toLowerCase().replace(/\s+/g,"_"); if(!cUser.value||!cPass.value){showToast("Fill all");return;} db.ref("customers/"+uname).once("value", snap=>{ if(snap.val()){showToast("Taken");return;} db.ref("customers/"+uname).set({username:cUser.value,password:cPass.value}).then(()=>showSuccess("Account Created!")); }); }
+function customerLogin() { let uname = cUser.value.trim().toLowerCase().replace(/\s+/g,"_"); db.ref("customers/"+uname).once("value",snap=>{ let u=snap.val(); if(u && cPass.value===u.password){ currentUser="customer"; currentUsername=uname; show("customerPage"); attachCustomerListeners(uname); loadCart(); displayCartMini(); displaySavedAddress(); showSuccess("Welcome " + cUser.value); } else showToast("Wrong credentials"); }); }
+
+function addProduct() { let name=pname.value.trim(), priceVal=parseFloat(price.value), qtyVal=parseFloat(qty.value), imgUrl=img.value.trim()||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80", location=flocation.value.trim(), contact=fcontact.value.trim(); if(!name||!priceVal||!qtyVal||!location||!contact){showToast("Fill all fields");return;} db.ref("products/"+currentUsername).push({name,price:priceVal,qty:qtyVal,img:imgUrl,location,contact}).then(()=>{showSuccess("Product Added!"); pname.value=price.value=qty.value=img.value=flocation.value=fcontact.value="";}); }
+function deleteProduct(id) { db.ref("products/"+currentUsername+"/"+id).remove(); showToast("Product deleted"); }
+function displayFarmerProducts(products) { let d=document.getElementById("farmerProducts"); if(!products.length){d.innerHTML=`<div class="empty">No products yet. Add your first product!</div>`;return;} let html=`<div class="product-grid">`; products.forEach(p=>{ html+=`<div class="product-card"><img src="${p.img}" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80'"><div class="p-body"><div class="p-name">${p.name}</div><div class="p-price">₹${p.price}</div><div class="p-qty">Qty: ${p.qty} kg</div><div class="p-location">📍 ${p.location}</div><div class="p-location">📞 ${p.contact}</div><button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">🗑 Delete</button></div></div>`; }); d.innerHTML=html+`</div>`; }
+
+function addToCart(name) { 
+  let item = allProducts.find(p => p.name === name); 
+  if(!item) {
+    showToast("Product not found");
+    return; 
+  } 
+  let ex = cart.find(c => c.name === name); 
+  if(ex){ 
+    ex.qty++; 
+    ex.total = ex.qty * ex.price; 
+  } else { 
+    cart.push({name:item.name, price:item.price, qty:1, total:item.price, farmerUsername:item.farmerUsername}); 
+  } 
+  saveCart(); 
+  displayCartMini(); 
+  showToast(`✅ ${name} added to cart`); 
+}
+function removeFromCart(name) { cart=cart.filter(c=>c.name!==name); saveCart(); displayCartMini(); showToast(`❌ ${name} removed`); }
+function displayCartMini() { let d=document.getElementById("cartItemsMini"), td=document.getElementById("cartTotalMini"); if(!cart.length){d.innerHTML=`<p class="empty">Cart is empty</p>`; td.innerHTML=""; return;} let total=cart.reduce((s,c)=>s+c.total,0); d.innerHTML=cart.map(c=>`<div class="cart-item"><span><b>${c.name}</b> ×${c.qty}</span><span><b>₹${c.total}</b> <button class="btn btn-danger btn-sm" onclick="removeFromCart('${c.name}')">✕</button></span></div>`).join(""); td.innerHTML=`<div class="cart-total">Total: ₹${total}</div>`; }
+function saveFullAddress() { let data={name:document.getElementById("dname").value, phone:document.getElementById("phone").value, address:document.getElementById("address").value, city:document.getElementById("city").value.toLowerCase(), pincode:document.getElementById("pincode").value}; if(!data.name||!data.phone||!data.address||!data.city){showToast("Fill address details");return;} localStorage.setItem("fullAddress_"+currentUsername, JSON.stringify(data)); localStorage.setItem("location_"+currentUsername, data.city); displaySavedAddress(); showSuccess("Address Saved ✅"); }
+function displaySavedAddress() { let d=JSON.parse(localStorage.getItem("fullAddress_"+currentUsername)); let div=document.getElementById("savedAddress"); if(!d){div.innerHTML="";return;} div.innerHTML=`<div style="background:#f0fdf4;border-radius:10px;padding:12px;"><b>${d.name}</b> · ${d.phone}<br>${d.address}, ${d.city} - ${d.pincode}</div>`; }
+function placeOrder() { if(!cart.length){showToast("Cart empty");return;} let addr=JSON.parse(localStorage.getItem("fullAddress_"+currentUsername)); if(!addr){showToast("Save delivery address first");return;} let byFarmer={}; cart.forEach(item=>{ let fw=item.farmerUsername||"unknown"; if(!byFarmer[fw]) byFarmer[fw]=[]; byFarmer[fw].push(item); }); let promises=Object.entries(byFarmer).map(([farmerUsername,items])=> db.ref("orders").push({items,farmerUsername,payment:document.getElementById("paymentMethod").value, location:`${addr.address}, ${addr.city} - ${addr.pincode}`, customerName:addr.name, phone:addr.phone, customerUsername:currentUsername, status:"Order Placed", time:new Date().toLocaleString() })); Promise.all(promises).then(()=>{ cart=[]; saveCart(); displayCartMini(); showSuccess("Order Placed! 🎉"); goToOrdersView(); }); }
+const STAGES=["Order Placed","Packed","Shipped","Out for Delivery","Delivered"]; const ICONS=["📋","📦","🚚","🏍️","✅"];
+function buildProgress(status){ let idx=STAGES.indexOf(status); let fill=idx===0?0:Math.round((idx/(STAGES.length-1))*100); let fillStyle=idx===0?"width:0":`width:calc(${fill}% - ${Math.round(28*(1-fill/100))}px)`; let steps=STAGES.map((s,i)=>{ let cls=i<idx?"done":(i===idx?"current":""); let lCls=i===idx?"active":""; return `<div class="progress-step"><div class="step-dot ${cls}">${ICONS[i]}</div><div class="step-label ${lCls}">${s.replace(" ","<br>")}</div></div>`; }).join(""); return `<div class="progress-wrap"><div class="progress-track"><div class="progress-line-bg"></div><div class="progress-line-fill" style="${fillStyle}"></div>${steps}</div></div>`; }
+function displayOrderHistory() { let d=document.getElementById("orderHistory"); if(!orders.length){ d.innerHTML=`<div class="empty">No orders yet.</div>`; return; } d.innerHTML=[...orders].reverse().map((o,ri)=>`<div class="order-card"><div class="status-badge ${o.status==='Delivered'?'delivered':''}">${o.status}</div><div style="font-size:0.85rem;"><b>Order #${orders.length-ri}</b> · ${o.time}</div><div style="font-size:0.82rem;">${o.items.map(it=>`${it.name} ×${it.qty}`).join(", ")}</div>${buildProgress(o.status)}<div style="font-size:0.78rem;">💳 ${o.payment} · 📍 ${o.location}</div></div>`).join(""); }
+function displayFarmerOrders() { let d=document.getElementById("farmerOrders"); if(!orders.length){d.innerHTML=`<div class="empty">No orders yet</div>`;return;} d.innerHTML=[...orders].reverse().map((o,ri)=>{ let delivered=o.status==="Delivered"; let nextStage=STAGES[STAGES.indexOf(o.status)+1]; return `<div class="order-card"><div class="status-badge">${o.status}</div><div><b>${o.customerName}</b> · ${o.phone}<br>${o.items.map(it=>`${it.name} ×${it.qty}`).join(", ")}</div>${buildProgress(o.status)}${!delivered?`<button class="btn btn-primary btn-sm" onclick="updateStatus('${o.id}','${o.status}')">➡ Mark as "${nextStage}"</button>`:`<span>✅ Delivered</span>`}</div>`; }).join(""); }
+function updateStatus(id,currentStatus){ let idx=STAGES.indexOf(currentStatus); if(idx<STAGES.length-1) db.ref("orders/"+id).update({status:STAGES[idx+1]}).then(()=>showToast("Status updated")); }
+
+function goToBrowseView() { document.querySelectorAll(".customer-subview").forEach(v=>v.classList.remove("active-subview")); document.getElementById("customerBrowseView").classList.add("active-subview"); if(allProducts.length > 0) displayProducts(allProducts); displayCartMini(); updateBottomNav("shop"); }
+function goToDeliveryView() { document.querySelectorAll(".customer-subview").forEach(v=>v.classList.remove("active-subview")); document.getElementById("customerDeliveryView").classList.add("active-subview"); displaySavedAddress(); updateBottomNav("address"); }
+function goToPaymentView() { 
+  document.querySelectorAll(".customer-subview").forEach(v=>v.classList.remove("active-subview")); 
+  document.getElementById("customerPaymentView").classList.add("active-subview"); 
+  
+  // Show address preview
+  let addr = JSON.parse(localStorage.getItem("fullAddress_"+currentUsername));
+  let previewDiv = document.getElementById("addressPreview");
+  if(addr) {
+    previewDiv.innerHTML = `<strong>📍 Delivery Address:</strong><br>${addr.name}, ${addr.phone}<br>${addr.address}, ${addr.city} - ${addr.pincode}`;
+  } else {
+    previewDiv.innerHTML = `<span style="color:var(--red);">⚠️ No address saved! Please go back and save your address.</span>`;
+  }
+  
+  let summaryDiv = document.getElementById("orderSummaryCart"); 
+  let totalDiv = document.getElementById("orderSummaryTotal"); 
+  if(cart.length){ 
+    summaryDiv.innerHTML = cart.map(c=>`<div>${c.name} ×${c.qty} = ₹${c.total}</div>`).join(""); 
+    totalDiv.innerHTML = `<strong>Total: ₹${cart.reduce((s,c)=>s+c.total,0)}</strong>`; 
+  } else { 
+    summaryDiv.innerHTML = "<p>Cart empty</p>"; 
+    totalDiv.innerHTML = ""; 
+  } 
+  updateBottomNav("payment"); 
+}
+function goToOrdersView() { document.querySelectorAll(".customer-subview").forEach(v=>v.classList.remove("active-subview")); document.getElementById("customerOrdersView").classList.add("active-subview"); displayOrderHistory(); updateBottomNav("orders"); }
+function updateBottomNav(active) { document.querySelectorAll(".bottom-nav .nav-item").forEach(btn=>btn.classList.remove("active")); if(active==="shop") document.querySelector(".bottom-nav .nav-item:nth-child(1)").classList.add("active"); else if(active==="address") document.querySelector(".bottom-nav .nav-item:nth-child(2)").classList.add("active"); else if(active==="payment") document.querySelector(".bottom-nav .nav-item:nth-child(3)").classList.add("active"); else if(active==="orders") document.querySelector(".bottom-nav .nav-item:nth-child(4)").classList.add("active"); }
+
+window.onclick = function(event) {
+  let modal = document.getElementById("nearbyModal");
+  if (event.target == modal) {
+    modal.style.display = "none";
+  }
+}
+</script>
+</body>
+</html>

@@ -1,202 +1,97 @@
-# farm_direct
-# 🌾 FarmDirect — Farm to Table Marketplace
+# UzhavanHub — Complete Smart Agriculture Ecosystem
 
-> A single-page web app that connects farmers directly to consumers — no middlemen, fair prices, real-time order tracking.
+> **One Platform. Every Farming Need.**
 
-![HTML](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
-![CSS](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
-![Firebase](https://img.shields.io/badge/Firebase_Realtime_DB-FFCA28?style=flat&logo=firebase&logoColor=black)
+Evolved from **FarmDirect** (original single-file app preserved untouched in [`index.html`](./index.html) and [`legacy/farm-direct/`](./legacy/farm-direct/)), **UzhavanHub** is a full-stack, role-based agricultural ecosystem built with **React + TypeScript + Vite + Tailwind CSS + Recharts** on the frontend and **Node.js + Express + MongoDB (Mongoose) / persistent SQLite** on the backend.
 
 ---
 
-## 📌 What is FarmDirect?
+## Architecture & Honesty Guarantees
 
-FarmDirect is a web-based agri-tech marketplace built as a **single HTML file** using Vanilla JavaScript and Firebase Realtime Database.
-
-It has two types of users:
-- **Farmers** — can list products, manage inventory, and fulfill orders
-- **Customers** — can browse produce, add to cart, save delivery address, and place orders
-
-The platform solves a real problem: Indian farmers often earn only a fraction of the retail price because of multiple middlemen layers. FarmDirect creates a direct channel between producer and buyer.
-
----
-
-## ✨ Features
-
-### 👨‍🌾 Farmer Side
-- Sign up / Login (Firebase Realtime Database)
-- Add products with name, price, quantity (kg), image URL, farm location, and contact number
-- View and delete own product listings
-- Receive orders in real-time with customer name, phone, items ordered
-- Update order status step by step: `Order Placed → Packed → Shipped → Out for Delivery → Delivered`
-
-### 🛒 Customer Side
-- Sign up / Login
-- Browse all products from all farmers in a responsive grid
-- Search products by name
-- Filter nearby products by city/village name
-- Add to cart (with quantity management), remove items
-- Save delivery address (Name, Phone, Street, City, Pincode)
-- Multi-step checkout: Browse → Address → Payment → Orders
-- Payment method selection: Cash on Delivery, UPI, or Card
-- View live order history with animated progress tracker
-
-### ⚡ Real-Time Features
-- Firebase live sync indicator (green dot = connected, grey = offline)
-- Orders pushed to farmer dashboard in real-time using `db.ref().on("value")`
-- Order status updates reflect instantly on customer's order history
+| Integration | Default Behavior | Live Configuration |
+|---|---|---|
+| **Database** | Built-in persistent SQLite store (`server/data/uzhavanhub.sqlite`, powered by Node 24 `node:sqlite`) — zero setup required | Set `MONGODB_URI` in `server/.env` to connect to MongoDB Atlas / local `mongod` (Mongoose schemas in `server/src/models/mongooseSchemas.js`) |
+| **Payments** | **Demo Payment Mode** (COD / Demo UPI / Demo Card — clearly labelled; no real money charged) | Replace checkout handler when integrating Razorpay / Stripe |
+| **AI Crop Disease Detection** | **LABELED DEMO MODE** returning structured educational reference guidance (never random or falsely claimed AI results) | Set `GEMINI_API_KEY` in `server/.env` for live Gemini 1.5 Flash Vision analysis |
+| **Weather & Alerts** | Live **Open-Meteo** API when internet reachable; clearly labelled offline sample fallback otherwise | Optionally set `OPENWEATHER_API_KEY` in `server/.env` |
+| **Market Prices** | **Sample Reference Dataset** explicitly labelled with source & date | Set `DATA_GOV_API_KEY` (Agmarknet `data.gov.in`) in `server/.env` |
+| **Voice Assistant** | Browser Web Speech API (`en-IN`, extensible for Tamil `ta-IN` in v2) | Type-to-command fallback always available |
+| **Government Schemes** | Links strictly to official portals (`pmkisan.gov.in`, `pmfby.gov.in`, `soilhealth.dac.gov.in`, `enam.gov.in`, `tnagrisnet.tn.gov.in`, `myscheme.gov.in`) | Always verify latest deadlines on the official portal |
 
 ---
 
-## 🧱 Tech Stack
+## Quick Start
 
+### 1. Prerequisites
+- **Node.js 22+** (verified with **Node v24.21.0**)
+- Optional: MongoDB (`MONGODB_URI`)
+
+### 2. Install Dependencies
+```bash
+npm run install:all
 ```
-Frontend     →  HTML5, CSS3, Vanilla JavaScript (ES6+)
-Database     →  Firebase Realtime Database (NoSQL)
-Auth         →  Custom username/password stored in Firebase (no Firebase Auth SDK)
-Storage      →  localStorage (cart persistence, delivery address per user)
-Fonts        →  Google Fonts — Playfair Display, DM Sans
-Hosting      →  Can be deployed via Firebase Hosting or any static host
+
+### 3. Configure Environment (optional — `.env` already created for local dev)
+- Backend: copy `server/.env.example` → `server/.env`
+- Frontend: copy `client/.env.example` → `client/.env`
+
+### 4. Start Backend & Frontend (two terminals)
+```bash
+# Terminal 1 — REST API (http://localhost:5000)
+npm run dev:server
+
+# Terminal 2 — React Web App (http://localhost:5173)
+npm run dev:client
+```
+
+### 5. Build Frontend for Production
+```bash
+npm run build
 ```
 
 ---
 
-## 🗂️ Project Structure
+## Seeded Demo Accounts
 
-```
-farmdirect/
-└── index.html    ← Entire app: HTML + CSS + JavaScript in one file
-```
+| Role | Email | Password |
+|---|---|---|
+| Farmer | `farmer@uzhavanhub.in` | `Demo@1234` |
+| Customer | `customer@uzhavanhub.in` | `Demo@1234` |
+| Equipment Owner | `owner@uzhavanhub.in` | `Demo@1234` |
+| Community Gardener | `gardener@uzhavanhub.in` | `Demo@1234` |
+| Admin | `admin@uzhavanhub.in` | `Admin@Uzhavan2026` (set via `ADMIN_PASSWORD` in `server/.env`) |
 
-> This is a single-file application. All logic, styles, and UI live inside `index.html`.
-
----
-
-## 🗃️ Firebase Database Structure
-
-```
-farmdirect-db/
-├── farmers/
-│   └── {username}/
-│       └── username, password
-│
-├── customers/
-│   └── {username}/
-│       └── username, password
-│
-├── products/
-│   └── {farmerUsername}/
-│       └── {productId}/
-│           └── name, price, qty, img, location, contact
-│
-└── orders/
-    └── {orderId}/
-        └── items[], farmerUsername, customerUsername,
-            customerName, phone, location,
-            payment, status, time
-```
+> Passwords are hashed using **bcryptjs**. Authentication uses signed **JWT Bearer tokens** with backend **RBAC** enforcement. Self-registration cannot assign the `admin` role.
 
 ---
 
-## 🔄 Order Flow
+## Folder Structure
 
 ```
-Customer adds items to cart
-        ↓
-Saves delivery address (localStorage)
-        ↓
-Selects payment method (COD / UPI / Card)
-        ↓
-Places order → pushed to Firebase orders/
-        ↓
-Farmer sees it live on dashboard
-        ↓
-Farmer updates status: Packed → Shipped → Out for Delivery → Delivered
-        ↓
-Customer sees live progress bar update
+farm_direct/
+├── index.html                  # Original FarmDirect app (preserved unchanged)
+├── legacy/farm-direct/         # Exact backup of original index.html & README.md
+├── DEVELOPMENT_PROGRESS.md     # Phase-by-phase build log
+├── package.json                # Convenience root scripts
+├── server/
+│   ├── src/
+│   │   ├── config/             # env.js, dual-mode database.js, seed.js
+│   │   ├── models/             # mongooseSchemas.js (MongoDB schemas & indexes)
+│   │   ├── middleware/         # auth.js (JWT/RBAC), upload.js (multer), errorHandler.js (zod)
+│   │   ├── routes/             # auth, upload, products, orders, equipment, gardens, seeds, ai, smart, community
+│   │   └── server.js
+│   └── .env.example
+└── client/
+    ├── public/                 # PWA manifest.webmanifest, icon.svg, sw.js
+    └── src/
+        ├── components/         # Navbar, Footer, OrderTracker, VoiceAssistant, ImageUploader, UI
+        ├── context/            # AuthContext, CartContext, ToastContext
+        ├── lib/                # api.ts (axios client, helpers)
+        ├── pages/              # Landing, Auth, Marketplace, Cart, Equipment, Garden, Seeds, AI, Weather, Prices, Calendar, Soil, Forum/Schemes, Info, Dashboard/Admin
+        └── App.tsx
 ```
 
 ---
 
-## 🚀 How to Run
-
-### Option 1 — Open directly in browser
-1. Download `index.html`
-2. Open with any browser (Chrome recommended)
-3. Note: Firebase is already configured — it will connect to the live database
-
-### Option 2 — Use your own Firebase
-1. Go to [https://console.firebase.google.com](https://console.firebase.google.com)
-2. Create a new project → Enable **Realtime Database** (start in test mode)
-3. Replace the `firebaseConfig` block in `index.html` with your own config:
-
-```javascript
-const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
-```
-
-4. Open `index.html` in browser — done!
-
----
-
-## 📱 UI Highlights
-
-- **Mobile-first responsive design** — works on small screens, product grid collapses to 1 column on mobile
-- **Sticky navbar** with live Firebase connection status indicator
-- **Bottom navigation bar** for customers (Shop / Address / Payment / Orders)
-- **Animated order progress tracker** — 5-stage progress bar with pulsing current step
-- **Toast notifications** for user actions (item added, order placed, errors)
-- **Success popup** with animation on key actions
-
----
-
-## ⚠️ Known Limitations
-
-- Passwords are stored as **plain text** in Firebase — not suitable for production. Would need Firebase Authentication for a real deployment.
-- No stock deduction on order placement — qty field is informational only.
-- Cart stored in `localStorage` — clears if browser data is wiped.
-- Single HTML file — not modular; would need refactoring into components for scaling.
-
----
-
-## 💡 What I Learned
-
-- Structuring a **NoSQL Firebase Realtime Database** for a two-sided marketplace
-- Using `db.ref().on("value")` for **live data listeners** that update UI without page refresh
-- Managing **multi-step UI flows** (browse → address → payment → orders) in a single-page app without a framework
-- Using `Promise.all()` to handle **multiple async Firebase writes** when an order spans multiple farmers
-- Storing and retrieving **per-user data from localStorage** (cart, address)
-- Building a **responsive mobile-first layout** with CSS Grid and fixed bottom navigation
-
----
-
-## 🔭 Future Improvements
-
-- [ ] Migrate to Firebase Authentication (secure password hashing)
-- [ ] Deduct stock quantity when order is placed (inventory management)
-- [ ] Add image upload support (Firebase Storage)
-- [ ] SMS/OTP login for feature phone users
-- [ ] Multilingual support (Tamil, Hindi, Kannada)
-- [ ] PWA / offline mode for low-connectivity areas
-- [ ] Separate farmer and customer portals into different pages
-
----
-
-## 👩‍💻 Author
-
-**Rithika**
-2nd Year CSE — Sri Shakthi Institute of Engineering and Technology, Coimbatore
-
-GitHub: [@rithikarvrs](https://github.com/rithikarvrs)
-
----
-
-*This project is for educational purposes.*
+## Original Attribution
+Inspired by and evolved from **FarmDirect** by **Rithika** (Sri Shakthi Institute of Engineering and Technology, Coimbatore — `@rithikarvrs`).

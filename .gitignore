@@ -1,0 +1,17 @@
+node_modules/
+.env
+server/.env
+client/.env
+server/data/*.sqlite
+server/data/*.sqlite-journal
+server/uploads/*
+!server/uploads/.gitkeep
+client/dist/
+*.log
+.DS_Store
+
+backups/
+legacy/
+
+server/data/*.sqlite-*
+*.tsbuildinfo

@@ -1,0 +1,23 @@
+{
+  "name": "uzhavanhub",
+  "version": "1.0.0",
+  "description": "UzhavanHub — Complete Smart Agriculture Ecosystem (evolved from FarmDirect)",
+  "private": true,
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start": "npm --prefix server run start",
+    "build": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "install:all": "npm --prefix server install && npm --prefix client install"
+  },
+  "keywords": [
+    "agriculture",
+    "uzhavanhub",
+    "farm-direct",
+    "marketplace",
+    "equipment-rental",
+    "seed-exchange",
+    "community-garden"
+  ]
+}
